@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Circuit Bench</string>
+    <string name="tagline">Repair · Diagnose · Upgrade</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="nav_bench">Bench</string>
+    <string name="nav_scenarios">Scenarios</string>
+    <string name="nav_upgrades">Upgrades</string>
+    <string name="nav_log">Shop Log</string>
+    <string name="start_shift">Start Shift</string>
+    <string name="resume_shift">Resume Job</string>
+    <string name="complete_qa">Complete QA &amp; Return</string>
+    <string name="shop_settings">Shop Settings</string>
+    <string name="rename_shop">Rename Workshop</string>
+    <string name="haptics_label">Tactile Haptics</string>
+    <string name="empty_history_title">No repairs logged yet</string>
+    <string name="empty_history_body">Start a shift on the Bench to repair phones, computers, and consoles.</string>
+    <string name="auth_subtitle">Cloud-saved workshop progress, upgrades, and career repair history.</string>
+</resources>

@@ -1,0 +1,168 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUpgradeLevel(upgrades, key) {
+      return !(key in upgrades) || (upgrades[key] is int && upgrades[key] >= 1 && upgrades[key] <= 5);
+    }
+
+    function isValidUpgradesMap(upgrades) {
+      return upgrades is map &&
+        upgrades.size() <= 8 &&
+        upgrades.keys().hasOnly([
+          'driver',
+          'solder',
+          'multimeter',
+          'cleaner',
+          'mat',
+          'parts',
+          'qa_dock',
+          'express'
+        ]) &&
+        isValidUpgradeLevel(upgrades, 'driver') &&
+        isValidUpgradeLevel(upgrades, 'solder') &&
+        isValidUpgradeLevel(upgrades, 'multimeter') &&
+        isValidUpgradeLevel(upgrades, 'cleaner') &&
+        isValidUpgradeLevel(upgrades, 'mat') &&
+        isValidUpgradeLevel(upgrades, 'parts') &&
+        isValidUpgradeLevel(upgrades, 'qa_dock') &&
+        isValidUpgradeLevel(upgrades, 'express');
+    }
+
+    function isValidWorkshop(data) {
+      return data.userId is string &&
+        data.userId == request.auth.uid &&
+        data.shopName is string &&
+        data.shopName.size() >= 1 &&
+        data.shopName.size() <= 30 &&
+        data.cash is int &&
+        data.cash >= 0 &&
+        data.cash <= 100000000 &&
+        data.xp is int &&
+        data.xp >= 0 &&
+        data.xp <= 100000000 &&
+        data.day is int &&
+        data.day >= 1 &&
+        data.day <= 9999 &&
+        (data.reputation is int || data.reputation is float) &&
+        data.reputation >= 0 &&
+        data.reputation <= 5.0 &&
+        data.totalRepaired is int &&
+        data.totalRepaired >= 0 &&
+        data.totalRepaired <= 1000000 &&
+        data.perfectCount is int &&
+        data.perfectCount >= 0 &&
+        data.perfectCount <= 1000000 &&
+        data.bestShiftCash is int &&
+        data.bestShiftCash >= 0 &&
+        data.bestShiftCash <= 100000000 &&
+        data.hapticsEnabled is bool &&
+        isValidUpgradesMap(data.upgrades) &&
+        data.completedScenarios is list &&
+        data.completedScenarios.size() <= 20 &&
+        (data.completedScenarios.size() == 0 || data.completedScenarios[0] is string) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidRepairRecord(data) {
+      return data.deviceName is string &&
+        data.deviceName.size() >= 1 &&
+        data.deviceName.size() <= 60 &&
+        data.deviceType in ['PHONE', 'COMPUTER', 'CONSOLE'] &&
+        data.scenarioName is string &&
+        data.scenarioName.size() >= 1 &&
+        data.scenarioName.size() <= 60 &&
+        data.payout is int &&
+        data.payout >= 0 &&
+        data.payout <= 1000000 &&
+        data.qualityScore is int &&
+        data.qualityScore >= 0 &&
+        data.qualityScore <= 100 &&
+        data.durationSec is int &&
+        data.durationSec >= 0 &&
+        data.durationSec <= 36000 &&
+        data.perfect is bool &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().keys().hasAll([
+          'userId', 'shopName', 'cash', 'xp', 'day', 'reputation',
+          'totalRepaired', 'perfectCount', 'bestShiftCash', 'hapticsEnabled',
+          'upgrades', 'completedScenarios', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'shopName', 'cash', 'xp', 'day', 'reputation',
+          'totalRepaired', 'perfectCount', 'bestShiftCash', 'hapticsEnabled',
+          'upgrades', 'completedScenarios', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().createdAt <= request.time &&
+        isValidWorkshop(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidWorkshop(incoming()) &&
+        request.auth.uid == userId &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'shopName', 'cash', 'xp', 'day', 'reputation',
+          'totalRepaired', 'perfectCount', 'bestShiftCash', 'hapticsEnabled',
+          'upgrades', 'completedScenarios', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /repairs/{repairId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(repairId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(repairId) &&
+          request.auth.uid == userId &&
+          incoming().keys().hasAll([
+            'deviceName', 'deviceType', 'scenarioName', 'payout',
+            'qualityScore', 'durationSec', 'perfect', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'deviceName', 'deviceType', 'scenarioName', 'payout',
+            'qualityScore', 'durationSec', 'perfect', 'createdAt'
+          ]) &&
+          isValidRepairRecord(incoming());
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(repairId) && request.auth.uid == userId;
+      }
+    }
+  }
+}

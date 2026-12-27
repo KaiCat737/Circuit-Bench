@@ -1,0 +1,6 @@
+{
+  "name": "Circuit Bench",
+  "description": "An electronics repair shop game where you diagnose, fix, and test phones, computers, and game consoles under time pressure while upgrading your workshop.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

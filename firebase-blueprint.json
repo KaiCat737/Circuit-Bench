@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "UserWorkshop": {
+      "title": "UserWorkshop",
+      "description": "Stores a player's repair shop profile, cash, reputation, career progress, and workshop upgrade levels.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID of the workshop owner."
+        },
+        "shopName": {
+          "type": "string",
+          "description": "Display name of the player's repair shop (1-30 characters)."
+        },
+        "cash": {
+          "type": "integer",
+          "description": "Current shop cash balance in dollars (>= 0)."
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Cumulative workshop experience points (>= 0)."
+        },
+        "day": {
+          "type": "integer",
+          "description": "Current career shift day (>= 1)."
+        },
+        "reputation": {
+          "type": "number",
+          "description": "Shop rating between 0.0 and 5.0."
+        },
+        "totalRepaired": {
+          "type": "integer",
+          "description": "Lifetime count of successfully repaired devices."
+        },
+        "perfectCount": {
+          "type": "integer",
+          "description": "Lifetime count of repairs completed with perfect QA score (>= 95)."
+        },
+        "bestShiftCash": {
+          "type": "integer",
+          "description": "Highest single-shift earnings recorded."
+        },
+        "hapticsEnabled": {
+          "type": "boolean",
+          "description": "Whether tactile haptic feedback is enabled on bench interactions."
+        },
+        "upgrades": {
+          "type": "object",
+          "description": "Map of upgrade IDs (driver, solder, multimeter, cleaner, mat, parts, qa_dock, express) to integer levels 1..5."
+        },
+        "completedScenarios": {
+          "type": "array",
+          "description": "Bounded list (max 20) of scenario IDs completed by the player."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "shopName",
+        "cash",
+        "xp",
+        "day",
+        "reputation",
+        "totalRepaired",
+        "perfectCount",
+        "bestShiftCash",
+        "hapticsEnabled",
+        "upgrades",
+        "completedScenarios",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RepairRecord": {
+      "title": "RepairRecord",
+      "description": "Immutable log entry for a completed device repair ticket.",
+      "type": "object",
+      "properties": {
+        "deviceName": {
+          "type": "string",
+          "description": "Name of the repaired device model (1-60 characters)."
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["PHONE", "COMPUTER", "CONSOLE"],
+          "description": "Hardware category of the repaired device."
+        },
+        "scenarioName": {
+          "type": "string",
+          "description": "Name of the repair scenario or shift (1-60 characters)."
+        },
+        "payout": {
+          "type": "integer",
+          "description": "Total payout earned including bonuses and tips (>= 0)."
+        },
+        "qualityScore": {
+          "type": "integer",
+          "description": "Final QA quality score percentage (0-100)."
+        },
+        "durationSec": {
+          "type": "integer",
+          "description": "Seconds taken to complete the ticket (>= 0)."
+        },
+        "perfect": {
+          "type": "boolean",
+          "description": "True if the repair passed QA with zero defects and high precision."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Completion timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "deviceName",
+        "deviceType",
+        "scenarioName",
+        "payout",
+        "qualityScore",
+        "durationSec",
+        "perfect",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkshop" },
+      "description": "Owner-isolated workshop state and progression."
+    },
+    "/users/{userId}/repairs/{repairId}": {
+      "schema": { "$ref": "#/entities/RepairRecord" },
+      "description": "Owner-isolated immutable completed repair ticket history."
+    }
+  }
+}
